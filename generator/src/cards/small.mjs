@@ -74,6 +74,11 @@ export function chip(item, index) {
 export function footerCard(content) {
   const H = 118;
   const doc = new Doc(W, H, { title: content.line, desc: content.sub });
+  doc.css(`
+    .steam{animation:steam-rise 3.8s ease-in-out infinite}
+    .steam-second{animation-delay:-1.9s}
+    @keyframes steam-rise{0%{opacity:0;transform:translateY(2px)}25%{opacity:.9}70%{opacity:.75}100%{opacity:0;transform:translateY(-5px)}}
+  `);
   doc.add(panel(doc, { rx: 14 }));
   doc.add(`<circle cx="77" cy="59" r="39" fill="${C.rose}"/>`);
   doc.add(`<g transform="translate(0 -7)">
@@ -82,7 +87,11 @@ export function footerCard(content) {
     <path d="M54 54l19 12 20-12z" fill="#f2b7b6"/>
     <path d="M73 66l15 11-15 9z" fill="#811825"/>
     <path d="M54 54l19 12v20l-15-10z" fill="#d46870"/>
-    <path d="M53 90h43M67 47c-5-5 5-8 0-13M80 47c-5-5 5-8 0-13" fill="none" stroke="${C.accent}" stroke-width="1.6" stroke-linecap="round"/>
+    <g fill="none" stroke="${C.accent}" stroke-width="1.6" stroke-linecap="round">
+      <path d="M53 90h43"/>
+      <path class="steam" d="M67 47c-5-5 5-8 0-13"/>
+      <path class="steam steam-second" d="M80 47c-5-5 5-8 0-13"/>
+    </g>
   </g>`);
   doc.add(doc.text(content.line, { font: 'display-600', size: 30, x: 132, y: 56, fill: C.text }).svg);
   doc.add(doc.text(content.sub, { size: 15, x: 132, y: 82, fill: C.muted }).svg);

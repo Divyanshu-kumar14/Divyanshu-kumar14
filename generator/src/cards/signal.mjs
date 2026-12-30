@@ -1,7 +1,7 @@
 // A circular calendar: one week per sector and one weekday per ring.
 import { Doc, n, panel } from '../lib/doc.mjs';
 import { measure } from '../lib/font.mjs';
-import { C, W } from '../theme.mjs';
+import { C, EASE, W } from '../theme.mjs';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -34,6 +34,7 @@ function orbit(doc, weeks, best) {
 
   const months = new Map();
   weeks.forEach((week, index) => {
+    const activity = [];
     for (const day of week) {
       const month = day.date.slice(0, 7);
       const span = months.get(month) || { first: index, last: index };
@@ -43,10 +44,17 @@ function orbit(doc, weeks, best) {
       const a = angle(index);
       // Leave room for the rounded ends on smaller rings as well.
       const half = Math.min(step * 0.28, Math.max(0.001, (r * step - 9) / (2 * r)));
-      doc.add(`<path d="${arc(r, a, half)}" stroke="${LEVELS[level(day.count)]}" stroke-width="7" stroke-linecap="round" fill="none"/>`);
+      const mark = `<path d="${arc(r, a, half)}" stroke-width="7" stroke-linecap="round" fill="none"`;
+      doc.add(`${mark} stroke="${C.off}"/>`);
+      if (day.count > 0) activity.push(`${mark} stroke="${LEVELS[level(day.count)]}"/>`);
       if (best && day.count > 0 && day.date === best.date) {
-        doc.add(`<circle cx="${n(cx + r * Math.cos(a))}" cy="${n(cy + r * Math.sin(a))}" r="6.1" fill="none" stroke="${C.accent}" stroke-width="1.2"/>`);
+        activity.push(`<circle cx="${n(cx + r * Math.cos(a))}" cy="${n(cy + r * Math.sin(a))}" r="6.1" fill="none" stroke="${C.accent}" stroke-width="1.2"/>`);
       }
+    }
+    if (activity.length) {
+      const progress = index / Math.max(1, weeks.length - 1);
+      const delay = Math.round(650 * (1 - (1 - progress) ** 1.5));
+      doc.add(`<g class="calendar-week" style="animation-delay:${delay}ms">${activity.join('')}</g>`);
     }
   });
 
@@ -61,6 +69,16 @@ function orbit(doc, weeks, best) {
     const x = cx + r * Math.cos(a);
     const y = cy + r * Math.sin(a) + 4;
     doc.add(doc.text(MONTHS[Number(month.slice(5, 7)) - 1], { x, y, anchor: 'middle', size: 12, fill: C.muted }).svg);
+  }
+  // A small orbiting cue follows the clockwise calendar direction without
+  // changing any activity colours or data values.
+  if (weeks.length) {
+    const cueRadius = outer + 10;
+    const cueAngle = -Math.PI / 2;
+    doc.add(`<g class="orbit-cue" style="transform-origin:${cx}px ${cy}px" aria-hidden="true">
+      <path d="${arc(cueRadius, cueAngle, 0.105)}" fill="none" stroke="${C.accent}" stroke-opacity=".65" stroke-width="1.6" stroke-linecap="round"/>
+      <circle cx="${n(cx + cueRadius * Math.cos(cueAngle + 0.105))}" cy="${n(cy + cueRadius * Math.sin(cueAngle + 0.105))}" r="2.8" fill="${C.accent}"/>
+    </g>`);
   }
   return { cx, cy };
 }
@@ -88,7 +106,8 @@ function languageMix(doc, languages) {
     offset += segment;
     return svg;
   });
-  doc.add(`<g clip-path="url(#language-bar)">${segments.join('')}</g>`);
+  doc.add(`<rect x="${x}" y="${y + 17}" width="${width}" height="12" rx="6" fill="${C.off}"/>`);
+  doc.add(`<g clip-path="url(#language-bar)"><g class="language-fill">${segments.join('')}</g></g>`);
   groups.forEach((language, index) => {
     const column = width / groups.length;
     const left = x + index * column;
@@ -109,6 +128,14 @@ export function signalCard(data) {
     title: `${number(data.total)} contributions in the past year`,
     desc: `Circular contribution calendar, weeks clockwise from the top and weekdays from Sunday inside to Saturday outside. ${number(data.commits)} commits this year, ${number(data.prsTotal)} total pull requests, longest streak ${data.longestStreak} days, busiest on ${busiest}. Languages by bytes: ${data.languages.slice(0, 4).map((language) => language.name).join(', ')}.`,
   });
+  doc.css(`
+    .calendar-week{animation:fade .42s ${EASE} both}
+    .orbit-cue{transform-box:view-box;animation:orbit-travel 16s linear 1.1s infinite,fade .45s ease-out 1.1s both}
+    @keyframes orbit-travel{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+    .language-fill{animation:language-reveal .8s ${EASE} .16s both}
+    @keyframes language-reveal{from{clip-path:inset(0 100% 0 0) fill-box}to{clip-path:inset(0 0 0 0) fill-box}}
+    @media (prefers-reduced-motion:reduce){.orbit-cue{display:none}}
+  `);
   doc.add(panel(doc, { rx: 14 }));
 
   doc.add(doc.text('GitHub activity', { x: 36, y: 49, font: 'display-600', size: 34, fill: C.text }).svg);

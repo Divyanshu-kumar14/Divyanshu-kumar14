@@ -3,9 +3,9 @@
   To rebuild the static cards, run `npm ci && npm run build` in generator/.
 -->
 
-<img src="https://raw.githubusercontent.com/Divyanshu-kumar14/Divyanshu-kumar14/profile-output/signal.svg?v=activity-paper" width="100%" alt="GitHub activity: a circular calendar for the past year, with contribution counts, commits, pull requests, longest streak, busiest weekday, best day and languages by bytes.">
+<img src="https://raw.githubusercontent.com/Divyanshu-kumar14/Divyanshu-kumar14/profile-output/signal.svg?v=activity-motion" width="100%" alt="GitHub activity: a circular calendar for the past year, with contribution counts, commits, pull requests, longest streak, busiest weekday, best day and languages by bytes.">
 
-<img src="assets/footer.svg?v=8075cde8" width="100%" alt="Bring me a cup of coffee. Writing at dev.to/lazy_as_hell">
+<img src="assets/footer.svg?v=bf5d40b2" width="100%" alt="Bring me a cup of coffee. Writing at dev.to/lazy_as_hell">
 
 <p align="center">
   <a href="https://dev.to/lazy_as_hell"><img src="assets/links/devto.svg?v=43c25a6d" height="44" alt="Dev.to"></a>

@@ -71,7 +71,7 @@ export function chip(item, index) {
   return doc.toString();
 }
 
-export function footerCard(content) {
+export function footerCard(content, palette = C) {
   const H = 118;
   const doc = new Doc(W, H, { title: content.line, desc: content.sub });
   doc.css(`
@@ -79,33 +79,33 @@ export function footerCard(content) {
     .steam-second{animation-delay:-1.9s}
     @keyframes steam-rise{0%{opacity:0;transform:translateY(2px)}25%{opacity:.9}70%{opacity:.75}100%{opacity:0;transform:translateY(-5px)}}
   `);
-  doc.add(panel(doc, { rx: 14 }));
-  doc.add(`<circle cx="77" cy="59" r="39" fill="${C.rose}"/>`);
+  doc.add(panel(doc, { rx: 14, palette }));
+  doc.add(`<circle cx="77" cy="59" r="39" fill="${palette.rose}"/>`);
   doc.add(`<g transform="translate(0 -7)">
-    <path d="M91 58h5a8 8 0 0 1 0 16h-6" fill="none" stroke="${C.accent}" stroke-width="3" stroke-linecap="round"/>
-    <path d="M54 54h39l-5 23-15 9-15-10z" fill="${C.accent}"/>
-    <path d="M54 54l19 12 20-12z" fill="#f2b7b6"/>
-    <path d="M73 66l15 11-15 9z" fill="#811825"/>
-    <path d="M54 54l19 12v20l-15-10z" fill="#d46870"/>
-    <g fill="none" stroke="${C.accent}" stroke-width="1.6" stroke-linecap="round">
+    <path d="M91 58h5a8 8 0 0 1 0 16h-6" fill="none" stroke="${palette.accent}" stroke-width="3" stroke-linecap="round"/>
+    <path d="M54 54h39l-5 23-15 9-15-10z" fill="${palette.primary}"/>
+    <path d="M54 54l19 12 20-12z" fill="${palette.coffee[0]}"/>
+    <path d="M73 66l15 11-15 9z" fill="${palette.coffee[1]}"/>
+    <path d="M54 54l19 12v20l-15-10z" fill="${palette.coffee[2]}"/>
+    <g fill="none" stroke="${palette.accent}" stroke-width="1.6" stroke-linecap="round">
       <path d="M53 90h43"/>
       <path class="steam" d="M67 47c-5-5 5-8 0-13"/>
       <path class="steam steam-second" d="M80 47c-5-5 5-8 0-13"/>
     </g>
   </g>`);
-  doc.add(doc.text(content.line, { font: 'display-600', size: 30, x: 132, y: 56, fill: C.text }).svg);
-  doc.add(doc.text(content.sub, { size: 15, x: 132, y: 82, fill: C.muted }).svg);
+  doc.add(doc.text(content.line, { font: 'display-600', size: 30, x: 132, y: 56, fill: palette.text }).svg);
+  doc.add(doc.text(content.sub, { size: 15, x: 132, y: 82, fill: palette.muted }).svg);
   return doc.toString();
 }
 
-export function linkButton({ label, id }) {
+export function linkButton({ label, id }, palette = C) {
   const opts = { font: 'sans-600', size: 15 };
   const tw = measure(label, opts);
   const Wb = Math.ceil(tw + 44);
   const H = 44;
   const doc = new Doc(Wb, H, { title: label, desc: `Open ${label.toLowerCase()}` });
   const primary = id === 'devto';
-  doc.add(`<rect x=".5" y=".5" width="${Wb - 1}" height="${H - 1}" rx="8" fill="${primary ? C.accent : C.bg}" stroke="${primary ? C.accent : C.border}"/>`);
-  doc.add(doc.text(label, { ...opts, x: Wb / 2, y: 28, anchor: 'middle', fill: primary ? C.bg : C.text }).svg);
+  doc.add(`<rect x=".5" y=".5" width="${Wb - 1}" height="${H - 1}" rx="8" fill="${primary ? palette.primary : palette.bg}" stroke="${primary ? palette.primary : palette.border}"/>`);
+  doc.add(doc.text(label, { ...opts, x: Wb / 2, y: 28, anchor: 'middle', fill: primary ? palette.onPrimary : palette.text }).svg);
   return doc.toString();
 }

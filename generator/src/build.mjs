@@ -1,6 +1,6 @@
 // Usage (from generator/):
 //   node src/build.mjs static                 -> ../assets/*.svg
-//   node src/build.mjs signal                 -> $OUT_DIR/signal.svg (default ../dist)
+//   node src/build.mjs signal                 -> light and dark signal SVGs in $OUT_DIR (default ../dist)
 //   node src/build.mjs signal --data f.json   -> render from saved data, no API call
 //   node src/build.mjs signal --save f.json   -> also save the fetched data
 
@@ -12,6 +12,7 @@ import * as content from './content.mjs';
 import { footerCard, linkButton } from './cards/small.mjs';
 import { signalCard } from './cards/signal.mjs';
 import { fetchProfile } from './data/github.mjs';
+import { C, DARK } from './theme.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(here, '../..');
@@ -28,9 +29,11 @@ function write(file, svg) {
 }
 
 function buildStatic() {
-  const out = path.join(repoRoot, 'assets');
-  write(path.join(out, 'footer.svg'), footerCard(content.footer));
-  for (const l of content.links) write(path.join(out, 'links', `${l.id}.svg`), linkButton(l));
+  for (const [directory, palette] of [['assets', C], ['assets/dark', DARK]]) {
+    const out = path.join(repoRoot, directory);
+    write(path.join(out, 'footer.svg'), footerCard(content.footer, palette));
+    for (const l of content.links) write(path.join(out, 'links', `${l.id}.svg`), linkButton(l, palette));
+  }
   stampReadme();
 }
 
@@ -40,9 +43,9 @@ function buildStatic() {
 function stampReadme() {
   const file = path.join(repoRoot, 'README.md');
   const before = fs.readFileSync(file, 'utf8');
-  const after = before.replace(/src="(assets\/[^"?]+\.svg)(\?v=[0-9a-f]+)?"/g, (m, asset) => {
+  const after = before.replace(/(src|srcset)="((?:https:\/\/raw\.githubusercontent\.com\/[^/]+\/[^/]+\/main\/)?)(assets\/[^"?]+\.svg)(\?v=[0-9a-f]+)?"/g, (m, attribute, prefix, asset) => {
     const svg = fs.readFileSync(path.join(repoRoot, asset));
-    return `src="${asset}?v=${createHash('sha256').update(svg).digest('hex').slice(0, 8)}"`;
+    return `${attribute}="${prefix}${asset}?v=${createHash('sha256').update(svg).digest('hex').slice(0, 8)}"`;
   });
   if (after !== before) {
     fs.writeFileSync(file, after);
@@ -61,6 +64,7 @@ async function buildSignal() {
   if (save) fs.writeFileSync(save, JSON.stringify(data, null, 2));
   const outDir = path.resolve(process.env.OUT_DIR || path.join(repoRoot, 'dist'));
   write(path.join(outDir, 'signal.svg'), signalCard(data));
+  write(path.join(outDir, 'signal-dark.svg'), signalCard(data, DARK));
 }
 
 const targets = args.filter((a) => !a.startsWith('--') && !args[args.indexOf(a) - 1]?.startsWith('--'));

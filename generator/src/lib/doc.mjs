@@ -94,8 +94,8 @@ export class Doc {
   }
 }
 
-export function panel(doc, { rx = 12, y = 0, height = doc.height } = {}) {
-  return `<rect x=".5" y="${n(y + 0.5)}" width="${doc.width - 1}" height="${height - 1}" rx="${rx}" fill="${C.bg}" stroke="${C.border}"/>`;
+export function panel(doc, { rx = 12, y = 0, height = doc.height, palette = C } = {}) {
+  return `<rect x=".5" y="${n(y + 0.5)}" width="${doc.width - 1}" height="${height - 1}" rx="${rx}" fill="${palette.bg}" stroke="${palette.border}"/>`;
 }
 
 // Dotted grid texture used behind the hero and signal cards.

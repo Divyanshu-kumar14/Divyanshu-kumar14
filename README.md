@@ -12,3 +12,5 @@
   <a href="mailto:divyanshukumar0014@gmail.com"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Divyanshu-kumar14/Divyanshu-kumar14/main/assets/dark/links/email.svg?v=71251471"><img src="assets/links/email.svg?v=d7cf7dee" height="44" alt="Email"></picture></a>
   <a href="https://github.com/Divyanshu-kumar14?tab=repositories"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Divyanshu-kumar14/Divyanshu-kumar14/main/assets/dark/links/repos.svg?v=e5aa6903"><img src="assets/links/repos.svg?v=d13ea1b0" height="44" alt="All repositories"></picture></a>
 </p>
+
+<p align="center"><a href="https://github.com/sponsors/Divyanshu-kumar14">♥ Sponsor my open-source work</a></p>

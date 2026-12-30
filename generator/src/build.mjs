@@ -9,8 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as content from './content.mjs';
-import { heroCard } from './cards/hero.mjs';
-import { chip, footerCard, linkButton, sectionHeader, workRow } from './cards/small.mjs';
+import { footerCard, linkButton } from './cards/small.mjs';
 import { signalCard } from './cards/signal.mjs';
 import { fetchProfile } from './data/github.mjs';
 
@@ -30,10 +29,6 @@ function write(file, svg) {
 
 function buildStatic() {
   const out = path.join(repoRoot, 'assets');
-  write(path.join(out, 'hero.svg'), heroCard(content.hero));
-  for (const [key, s] of Object.entries(content.sections)) write(path.join(out, `section-${key}.svg`), sectionHeader(s));
-  content.work.forEach((item, i) => write(path.join(out, 'work', `${item.repo}.svg`), workRow(item, i)));
-  content.also.forEach((item, i) => write(path.join(out, 'also', `${item.repo}.svg`), chip(item, i)));
   write(path.join(out, 'footer.svg'), footerCard(content.footer));
   for (const l of content.links) write(path.join(out, 'links', `${l.id}.svg`), linkButton(l));
   stampReadme();

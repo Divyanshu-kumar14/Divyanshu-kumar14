@@ -80,9 +80,9 @@ export const footer = {
 };
 
 export const links = [
-  { id: 'devto', label: 'DEV.TO', href: 'https://dev.to/lazy_as_hell' },
-  { id: 'email', label: 'EMAIL', href: 'mailto:divyanshukumar0014@gmail.com' },
-  { id: 'repos', label: 'ALL REPOSITORIES', href: `https://github.com/${owner}?tab=repositories` },
+  { id: 'devto', label: 'Dev.to', href: 'https://dev.to/lazy_as_hell' },
+  { id: 'email', label: 'Email', href: 'mailto:divyanshukumar0014@gmail.com' },
+  { id: 'repos', label: 'All repositories', href: `https://github.com/${owner}?tab=repositories` },
 ];
 
 // Languages left out of the "languages by bytes" bar because generated or

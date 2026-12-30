@@ -1,211 +1,172 @@
-// The live card: a year of contributions as an isometric voxel field, with
-// an odometer for the yearly total and a language bar drawn in blocks.
-
+// A circular calendar: one week per sector and one weekday per ring.
 import { Doc, n, panel } from '../lib/doc.mjs';
-import { C, EASE, W } from '../theme.mjs';
+import { measure } from '../lib/font.mjs';
+import { C, W } from '../theme.mjs';
 
-const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
-const WEEKDAYS = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const LEVELS = [C.off, '#e4b3b5', '#d87e84', '#c44b56', C.accent];
+const LEVEL_LABELS = ['0', '1–4', '5–14', '15–29', '30+'];
+const LANG_COLOURS = [C.accent, '#d46870', '#e8a5a3', '#986567', '#d9ceca'];
+const number = (value) => Number(value).toLocaleString('en-US');
+const monthDay = (date) => `${MONTHS[Number(date.slice(5, 7)) - 1]} ${Number(date.slice(8, 10))}`;
+const monthYear = (date) => `${MONTHS[Number(date.slice(5, 7)) - 1]} ${date.slice(0, 4)}`;
+const level = (count) => count === 0 ? 0 : count < 5 ? 1 : count < 15 ? 2 : count < 30 ? 3 : 4;
 
-// [top, left, right] faces per activity level
-const LEVELS = [
-  ['#2a9a37', '#1f7a2b', '#155a1f'],
-  ['#45c247', '#329f37', '#23762a'],
-  ['#7fe060', '#5bc04a', '#3e9034'],
-  ['#c4f5a3', '#8fdc6e', '#5aa847'],
-];
-const LANG_COLOURS = [C.g[5], C.g[3], C.g[1], '#6b7a70', '#2f3a32'];
+function fit(text, options, width) {
+  return { ...options, size: Math.min(options.size, options.size * width / (measure(text, options) || 1)) };
+}
 
-const pts = (arr) => arr.map(([x, y]) => `${n(x, 1)},${n(y, 1)}`).join(' ');
-const monthDay = (iso) => {
-  const [y, m, d] = iso.split('-').map(Number);
-  return `${MONTHS[m - 1]} ${d}`;
-};
+function orbit(doc, weeks, best) {
+  const cx = 242;
+  const cy = 259;
+  const radius = 83;
+  const spacing = 14;
+  const outer = radius + 6 * spacing;
+  const gap = 0.12;
+  const step = (Math.PI * 2 - gap) / Math.max(1, weeks.length);
+  const start = -Math.PI / 2 + gap / 2;
+  const angle = (week) => start + (week + 0.5) * step;
+  const point = (r, a) => `${n(cx + r * Math.cos(a))} ${n(cy + r * Math.sin(a))}`;
+  const arc = (r, a, half) => `M${point(r, a - half)} A${r} ${r} 0 0 1 ${point(r, a + half)}`;
+
+  doc.add(`<circle cx="${cx}" cy="${cy}" r="${radius - 14}" fill="${C.accent}"/>`);
+
+  const months = new Map();
+  weeks.forEach((week, index) => {
+    for (const day of week) {
+      const month = day.date.slice(0, 7);
+      const span = months.get(month) || { first: index, last: index };
+      span.last = index;
+      months.set(month, span);
+      const r = radius + day.weekday * spacing;
+      const a = angle(index);
+      // Leave room for the rounded ends on smaller rings as well.
+      const half = Math.min(step * 0.28, Math.max(0.001, (r * step - 9) / (2 * r)));
+      doc.add(`<path d="${arc(r, a, half)}" stroke="${LEVELS[level(day.count)]}" stroke-width="7" stroke-linecap="round" fill="none"/>`);
+      if (best && day.count > 0 && day.date === best.date) {
+        doc.add(`<circle cx="${n(cx + r * Math.cos(a))}" cy="${n(cy + r * Math.sin(a))}" r="6.1" fill="none" stroke="${C.accent}" stroke-width="1.2"/>`);
+      }
+    }
+  });
+
+  // Month labels sit at the midpoint of their actual span. A partial month
+  // at either end of the year is already identified in the range heading.
+  for (const [month, span] of months) {
+    if (span.last === span.first) continue;
+    const boundary = start + span.first * step;
+    doc.add(`<path d="M${point(outer + 6, boundary)}L${point(outer + 13, boundary)}" stroke="${C.faint}" stroke-width="1" opacity=".65"/>`);
+    const a = angle((span.first + span.last) / 2);
+    const r = outer + 25;
+    const x = cx + r * Math.cos(a);
+    const y = cy + r * Math.sin(a) + 4;
+    doc.add(doc.text(MONTHS[Number(month.slice(5, 7)) - 1], { x, y, anchor: 'middle', size: 12, fill: C.muted }).svg);
+  }
+  return { cx, cy };
+}
+
+function languageMix(doc, languages) {
+  const x = 36;
+  const y = 530;
+  const width = W - 2 * x;
+  const total = languages.reduce((sum, language) => sum + language.bytes, 0);
+  const groups = languages.slice(0, 4);
+  const other = languages.slice(4).reduce((sum, language) => sum + language.bytes, 0);
+  if (other > 0) groups.push({ name: 'Other', bytes: other });
+  doc.add(doc.text('Languages', { x, y, font: 'sans-600', size: 22, fill: C.text }).svg);
+  doc.add(doc.text('Public repositories · by bytes', { x: W - x, y, anchor: 'end', size: 13, fill: C.muted }).svg);
+  if (!total) {
+    doc.add(doc.text('No language data yet', { x, y: y + 36, size: 15, fill: C.muted }).svg);
+    return;
+  }
+
+  doc.def(`<clipPath id="language-bar"><rect x="${x}" y="${y + 17}" width="${width}" height="12" rx="6"/></clipPath>`);
+  let offset = x;
+  const segments = groups.map((language, index) => {
+    const segment = language.bytes / total * width;
+    const svg = `<rect x="${n(offset)}" y="${y + 17}" width="${n(segment)}" height="12" fill="${LANG_COLOURS[index]}"/>`;
+    offset += segment;
+    return svg;
+  });
+  doc.add(`<g clip-path="url(#language-bar)">${segments.join('')}</g>`);
+  groups.forEach((language, index) => {
+    const column = width / groups.length;
+    const left = x + index * column;
+    const color = LANG_COLOURS[index];
+    const options = { font: 'sans-500', size: 15 };
+    doc.add(`<circle cx="${n(left + 5)}" cy="${y + 54}" r="4" fill="${color}"/>`);
+    doc.add(doc.text(language.name, { ...fit(language.name, options, column - 22), x: left + 15, y: y + 59, fill: C.text }).svg);
+    doc.add(doc.text(`${(language.bytes / total * 100).toFixed(1)}%`, { x: left + 15, y: y + 80, size: 15, fill: C.muted }).svg);
+  });
+}
 
 export function signalCard(data) {
-  const H = 532;
+  const H = 646;
+  const days = data.weeks.flat().sort((a, b) => a.date.localeCompare(b.date));
+  const best = days.reduce((peak, day) => !peak || day.count > peak.count ? day : peak, null);
+  const busiest = WEEKDAYS[data.busiestWeekday] || '—';
   const doc = new Doc(W, H, {
-    title: `${data.total} contributions in the past year`,
-    desc:
-      `${data.commits} commits this year, ${data.prsTotal} pull requests in total, longest streak ${data.longestStreak} days, busiest on ${WEEKDAYS[data.busiestWeekday]}. ` +
-      `Languages by bytes: ${data.languages.slice(0, 4).map((l) => l.name).join(', ')}.`,
+    title: `${number(data.total)} contributions in the past year`,
+    desc: `Circular contribution calendar, weeks clockwise from the top and weekdays from Sunday inside to Saturday outside. ${number(data.commits)} commits this year, ${number(data.prsTotal)} total pull requests, longest streak ${data.longestStreak} days, busiest on ${busiest}. Languages by bytes: ${data.languages.slice(0, 4).map((language) => language.name).join(', ')}.`,
   });
+  doc.add(panel(doc, { rx: 14 }));
 
-  doc.css(`
-    .t{transform-box:fill-box;transform-origin:50% 100%;animation:grow 1.1s ${EASE} both}
-    @keyframes grow{from{transform:scaleY(0)}}
-    .roll{animation:roll 2.2s ${EASE} both}
-    @keyframes roll{from{transform:translateY(0)}}
-    .pulse{animation:pulse 2.2s ease-in-out infinite}
-    @keyframes pulse{0%,100%{opacity:.2}50%{opacity:1}}
-  `);
-  doc.add(panel(doc));
-
-  // ---- Isometric field -------------------------------------------------
-  const a = 12;
-  const k = 0.8;
-  const weeks = data.weeks;
-  const wk = weeks.length;
-  const x0 = (W - (wk + 7) * a) / 2 + 7 * a;
-  const y0 = 122;
-  const max = Math.max(1, ...weeks.flat().map((d) => d.count));
-  const cellTop = (c, r) => [x0 + (c - r) * a, y0 + ((c + r) * a) / 2];
-
-  let floor = '';
-  const towers = [];
-  const cells = [];
-  weeks.forEach((week, c) => week.forEach((d) => cells.push({ ...d, c, r: d.weekday })));
-  cells.sort((p, q) => p.c + p.r - (q.c + q.r) || p.c - q.c);
-
-  let tallest = null;
-  for (const cell of cells) {
-    const [X, Y] = cellTop(cell.c, cell.r);
-    const Yc = Y + a / 2;
-    const hw = a * k;
-    const hh = (a * k) / 2;
-    floor += `M${n(X, 1)} ${n(Yc - hh, 1)}l${n(hw, 1)} ${n(hh, 1)}l${n(-hw, 1)} ${n(hh, 1)}l${n(-hw, 1)} ${n(-hh, 1)}z`;
-    cell.X = X;
-    cell.Yc = Yc;
-    if (!cell.count) continue;
-    const ratio = cell.count / max;
-    const h = 4 + 56 * ratio ** 0.7;
-    const level = Math.min(4, Math.max(1, Math.ceil(4 * ratio ** 0.6))) - 1;
-    const [top, left, right] = LEVELS[level];
-    const delay = 300 + cell.c * 24 + cell.r * 10;
-    cell.h = h;
-    if (!tallest || cell.count > tallest.count) tallest = cell;
-    towers.push(
-      `<g class="t" style="animation-delay:${delay}ms">` +
-      `<polygon points="${pts([[X - hw, Yc - h], [X, Yc + hh - h], [X, Yc + hh], [X - hw, Yc]])}" fill="${left}"/>` +
-      `<polygon points="${pts([[X, Yc + hh - h], [X + hw, Yc - h], [X + hw, Yc], [X, Yc + hh]])}" fill="${right}"/>` +
-      `<polygon points="${pts([[X, Yc - hh - h], [X + hw, Yc - h], [X, Yc + hh - h], [X - hw, Yc - h]])}" fill="${top}"/>` +
-      '</g>',
-    );
+  doc.add(doc.text('GitHub activity', { x: 36, y: 49, font: 'display-600', size: 34, fill: C.text }).svg);
+  if (days.length) {
+    const range = `${monthYear(days[0].date)} – ${monthYear(days.at(-1).date)}`;
+    doc.add(doc.text(range, { x: W - 36, y: 47, anchor: 'end', size: 15, fill: C.muted }).svg);
   }
-  doc.add(`<path d="${floor}" fill="#131b16" style="animation:fade 1s ease .1s both"/>`);
-  doc.add(`<g>${towers.join('')}</g>`);
+  doc.add(`<path d="M36 67H${W - 36}" stroke="${C.border}"/>`);
 
-  // Today
-  const last = cells.reduce((m, c) => (c.date > m.date ? c : m), cells[0]);
-  const lh = last.h || 0;
-  doc.add(
-    `<polygon class="pulse" points="${pts([[last.X, last.Yc - a * 0.55 - lh], [last.X + a * 1.1, last.Yc - lh], [last.X, last.Yc + a * 0.55 - lh], [last.X - a * 1.1, last.Yc - lh]])}" fill="none" stroke="${C.g[4]}" stroke-width="1.2"/>`,
-  );
+  const { cx, cy } = orbit(doc, data.weeks, best);
+  const total = number(data.total);
+  const totalStyle = fit(total, { font: 'display-600', size: 44 }, 116);
+  doc.add(doc.text(total, { ...totalStyle, x: cx, y: cy + 6, anchor: 'middle', fill: C.bg }).svg);
+  doc.add(doc.text('contributions', { x: cx, y: cy + 27, anchor: 'middle', size: 13, fill: C.rose }).svg);
 
-  // Best-day callout
-  if (tallest) {
-    const tx = tallest.X;
-    const ty = tallest.Yc - a * k * 0.5 - tallest.h;
-    const label = doc.text(`${tallest.count} ON ${monthDay(tallest.date)}`, { font: 'mono-500', size: 10, tracking: 0.12, x: tx, y: ty - 30, anchor: 'middle', fill: C.text });
-    doc.add(
-      `<g style="animation:fade .8s ease 2.2s both">` +
-      `<rect x="${n(tx, 1)}" y="${n(ty - 24, 1)}" width="1" height="20" fill="${C.g[4]}" opacity=".7"/>` +
-      `<rect x="${n(label.x - 7, 1)}" y="${n(ty - 45, 1)}" width="${n(label.width + 14, 1)}" height="22" rx="4" fill="${C.bg}" stroke="${C.border}"/>` +
-      `${label.svg}</g>`,
-    );
-  }
-
-  // Month ticks along the front-left edge
-  let prevMonth = null;
-  const ticks = [];
-  weeks.forEach((week, c) => {
-    const first = week[0];
-    const m = Number(first.date.slice(5, 7));
-    if (prevMonth !== null && m !== prevMonth) {
-      const X = x0 + (c - 6) * a - a;
-      const Y = y0 + ((c + 6) * a) / 2 + a / 2;
-      ticks.push(doc.text(MONTHS[m - 1], { font: 'mono-500', size: 9.5, tracking: 0.12, x: X - 4, y: Y + 18, anchor: 'end', fill: C.faint }).svg);
-    }
-    prevMonth = m;
+  // The legend uses explicit count ranges so a colour has the same meaning
+  // every time the card redraws, even when a new record is set.
+  const legendX = 95;
+  LEVEL_LABELS.forEach((label, index) => {
+    const x = legendX + index * 67;
+    doc.add(`<circle cx="${x}" cy="468" r="4.5" fill="${LEVELS[index]}"/>`);
+    doc.add(doc.text(label, { x: x + 10, y: 472, size: 12, fill: C.muted }).svg);
   });
-  doc.add(`<g style="animation:fade 1s ease .8s both">${ticks.join('')}</g>`);
+  doc.add(doc.text('Weeks clockwise · Sun inside, Sat outside', { x: cx, y: 488, anchor: 'middle', size: 12, fill: C.muted }).svg);
 
-  // ---- Range label (top-left) -----------------------------------------
-  const firstDate = weeks[0][0].date;
-  const lastDate = last.date;
-  const range = `${MONTHS[Number(firstDate.slice(5, 7)) - 1]} ${firstDate.slice(0, 4)} — ${MONTHS[Number(lastDate.slice(5, 7)) - 1]} ${lastDate.slice(0, 4)}`;
-  const rangeT = doc.text(range, { font: 'mono-500', size: 11, tracking: 0.14, x: 48, y: 50, fill: C.faint });
-  doc.add(`<g style="animation:fade 1s ease both">${rangeT.svg}</g>`);
-
-  // ---- Stats (top-right) ----------------------------------------------
-  const SX = 520;
-  const lbl = (s, x, y, fill = C.faint) => doc.text(s, { font: 'mono-500', size: 9.5, tracking: 0.14, x, y, fill }).svg;
-  doc.add(`<g style="animation:fade 1s ease .2s both">${lbl('CONTRIBUTIONS, PAST YEAR', SX, 80)}</g>`);
-
-  // Odometer
-  const digits = String(data.total).split('').map(Number);
-  const size = 56;
-  const adv = 0.6 * size;
-  const base = 140;
-  const step = 64;
-  doc.def(`<clipPath id="odo"><rect x="${SX - 2}" y="${base - 46}" width="${n(digits.length * adv + 4)}" height="56"/></clipPath>`);
-  const strips = digits.map((d, i) => {
-    const x = SX + i * adv;
-    let glyphs = '';
-    for (let j = 0; j < 20; j++) glyphs += doc.text(String(j % 10), { font: 'mono-500', size, x, y: base + j * step, fill: C.text }).svg;
-    const dur = 1.6 + i * 0.35;
-    return `<g class="roll" style="transform:translateY(${-(10 + d) * step}px);animation-duration:${n(dur)}s;animation-delay:.35s">${glyphs}</g>`;
-  });
-  doc.add(`<g clip-path="url(#odo)">${strips.join('')}</g>`);
-
-  const small = [
-    [String(data.commits), 'COMMITS'],
-    [String(data.prsTotal), 'PRS'],
-    [`${data.longestStreak}D`, 'STREAK'],
-    [WEEKDAYS[data.busiestWeekday], 'BUSIEST'],
+  const sx = 482;
+  doc.add(`<path d="M458 96V462" stroke="${C.border}"/>`);
+  const metrics = [
+    [number(data.commits), 'Commits this year'],
+    [number(data.prsTotal), 'Pull requests (all time)'],
+    [`${data.longestStreak} days`, 'Longest streak'],
+    [busiest, 'Busiest weekday'],
   ];
-  small.forEach(([v, l], i) => {
-    const x = SX + i * 72;
-    const val = doc.text(v, { font: 'mono-500', size: 20, x, y: 180, fill: C.text }).svg;
-    doc.add(`<g style="animation:rise .9s ${EASE} ${n(0.9 + i * 0.1)}s both">${val}${lbl(l, x, 198)}</g>`);
+  metrics.forEach(([value, label], index) => {
+    const x = sx + (index % 2) * 166;
+    const y = 137 + Math.floor(index / 2) * 93;
+    const options = { font: 'sans-600', size: 32 };
+    doc.add(doc.text(value, { ...fit(value, options, 154), x, y, fill: C.text }).svg);
+    doc.add(doc.text(label, { x, y: y + 23, size: 13, fill: C.muted }).svg);
   });
+  doc.add(`<path d="M${sx} 177H${W - 36} M${sx} 271H${W - 36}" stroke="${C.border}"/>`);
+
+  if (best && best.count > 0) {
+    doc.add(`<rect x="${sx}" y="290" width="3" height="68" rx="1.5" fill="${C.accent}"/>`);
+    doc.add(doc.text('Peak day', { x: sx + 16, y: 311, size: 14, fill: C.muted }).svg);
+    doc.add(doc.text(`${number(best.count)} on ${monthDay(best.date)}`, { x: sx + 16, y: 340, font: 'sans-600', size: 24, fill: C.accent }).svg);
+  }
   if (data.latest) {
-    const t = doc.text(`LATEST PUSH  ${data.latest.name}  ·  ${data.latest.pushedAt.slice(0, 10)}`, { font: 'mono-400', size: 10, tracking: 0.06, x: SX, y: 228, fill: C.muted });
-    doc.add(`<g style="animation:fade 1s ease 1.4s both">${t.svg}</g>`);
+    doc.add(doc.text('Latest push', { x: sx, y: 394, size: 14, fill: C.muted }).svg);
+    const name = data.latest.name;
+    const options = { font: 'sans-500', size: 22 };
+    doc.add(doc.text(name, { ...fit(name, options, W - sx - 36), x: sx, y: 421, fill: C.text }).svg);
+    doc.add(doc.text(`${monthDay(data.latest.pushedAt)} ${data.latest.pushedAt.slice(0, 4)}`, { x: sx, y: 444, size: 14, fill: C.muted }).svg);
   }
 
-  // ---- Languages (bottom-left) ----------------------------------------
-  const LX = 48;
-  doc.add(`<g style="animation:fade 1s ease .6s both">${lbl('LANGUAGES BY BYTES, PUBLIC REPOS', LX, 390)}</g>`);
-  const totalBytes = data.languages.reduce((s, l) => s + l.bytes, 0) || 1;
-  const top = data.languages.slice(0, 4);
-  const rest = data.languages.slice(4).reduce((s, l) => s + l.bytes, 0);
-  const groups = [...top.map((l) => ({ name: l.name, bytes: l.bytes })), ...(rest ? [{ name: 'Other', bytes: rest }] : [])];
-  const blocks = 30;
-  const raw = groups.map((g) => (g.bytes / totalBytes) * blocks);
-  const counts = raw.map(Math.floor);
-  let left = blocks - counts.reduce((s, v) => s + v, 0);
-  raw
-    .map((v, i) => [v - Math.floor(v), i])
-    .sort((p, q) => q[0] - p[0])
-    .forEach(([, i]) => {
-      if (left > 0) {
-        counts[i] += 1;
-        left -= 1;
-      }
-    });
-  let bi = 0;
-  const bar = [];
-  counts.forEach((cnt, gi) => {
-    for (let j = 0; j < cnt; j++, bi++) {
-      bar.push(`<rect x="${LX + bi * 11}" y="404" width="9" height="9" fill="${LANG_COLOURS[gi]}" style="animation:fade .4s ease ${n(0.8 + bi * 0.035, 3)}s both"/>`);
-    }
-  });
-  doc.add(`<g>${bar.join('')}</g>`);
-  groups.forEach((g, i) => {
-    const col = i % 2;
-    const row = Math.floor(i / 2);
-    const x = LX + col * 170;
-    const y = 446 + row * 22;
-    const pct = `${((g.bytes / totalBytes) * 100).toFixed(1)}%`;
-    const name = doc.text(g.name, { font: 'sans-400', size: 12.5, x: x + 16, y, fill: C.text }).svg;
-    const p = doc.text(pct, { font: 'mono-400', size: 10.5, x: x + 150, y, anchor: 'end', fill: C.faint }).svg;
-    doc.add(`<g style="animation:fade .8s ease ${n(1.2 + i * 0.08)}s both"><rect x="${x}" y="${y - 8}" width="8" height="8" fill="${LANG_COLOURS[i]}"/>${name}${p}</g>`);
-  });
-
-  // ---- Stamp (bottom-right) -------------------------------------------
-  const stamp = `UPDATED ${data.generatedAt.slice(0, 16).replace('T', ' ')} UTC`;
-  doc.add(doc.text(stamp, { font: 'mono-400', size: 9.5, tracking: 0.12, x: W - 48, y: H - 24, anchor: 'end', fill: C.faint }).svg);
-
+  doc.add(`<path d="M36 497H${W - 36}" stroke="${C.border}"/>`);
+  languageMix(doc, data.languages);
+  const stamp = `Updated ${data.generatedAt.slice(0, 16).replace('T', ' ')} UTC`;
+  doc.add(doc.text(stamp, { x: W - 36, y: H - 16, anchor: 'end', size: 11, fill: C.muted }).svg);
   return doc.toString();
 }

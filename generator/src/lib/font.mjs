@@ -11,9 +11,10 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const fontRoot = path.resolve(here, '../../node_modules/@fontsource');
 
 const FILES = {
-  'sans-400': ['ibm-plex-sans', 400],
-  'sans-500': ['ibm-plex-sans', 500],
-  'sans-600': ['ibm-plex-sans', 600],
+  'sans-400': ['dm-sans', 400],
+  'sans-500': ['dm-sans', 500],
+  'sans-600': ['dm-sans', 600],
+  'display-600': ['fraunces', 600],
   'mono-400': ['ibm-plex-mono', 400],
   'mono-500': ['ibm-plex-mono', 500],
   'mono-600': ['ibm-plex-mono', 600],
@@ -21,6 +22,7 @@ const FILES = {
 
 const SHORT = {
   'sans-400': 's4', 'sans-500': 's5', 'sans-600': 's6',
+  'display-600': 'd6',
   'mono-400': 'm4', 'mono-500': 'm5', 'mono-600': 'm6',
 };
 

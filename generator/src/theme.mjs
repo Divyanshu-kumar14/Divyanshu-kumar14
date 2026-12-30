@@ -4,14 +4,17 @@
 export const W = 846; // GitHub profile README content width at desktop sizes
 
 export const C = {
-  bg: '#0b0f0c',
-  border: '#1c2620',
-  hairline: '#1f2a23',
-  dotgrid: '#16201a',
-  text: '#e7ede8',
-  muted: '#97a39a',
-  faint: '#5f6c63',
-  off: '#131b16', // unlit LED
+  bg: '#fffdfb',
+  surface: '#fbf7f4',
+  border: '#e6dcda',
+  hairline: '#e6dcda',
+  dotgrid: '#eae0dc',
+  text: '#281d1d',
+  muted: '#706463',
+  faint: '#9b8582',
+  off: '#e9dfdc',
+  accent: '#ac1c2c',
+  rose: '#fbe8e6',
   ink: '#070a08', // "black" lit pixel (creeper face, ghost pupils)
   white: '#eef6ef',
   // Creeper greens, dark to light

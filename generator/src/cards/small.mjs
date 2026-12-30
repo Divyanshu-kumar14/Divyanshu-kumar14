@@ -3,7 +3,7 @@
 import { Doc, n, panel } from '../lib/doc.mjs';
 import { measure, wrap } from '../lib/font.mjs';
 import { led } from '../lib/matrix.mjs';
-import { ICONS, coffee } from '../icons.mjs';
+import { ICONS } from '../icons.mjs';
 import { C, EASE, W } from '../theme.mjs';
 
 export const arrow = (x, y, s, stroke, width = 1.5) =>
@@ -72,26 +72,31 @@ export function chip(item, index) {
 }
 
 export function footerCard(content) {
-  const H = 150;
+  const H = 118;
   const doc = new Doc(W, H, { title: content.line, desc: content.sub });
-  const { frames, period } = coffee();
-  doc.add(panel(doc));
-  doc.add(led(doc, { x: 48, y: Math.round((H - 59) / 2), frames, period }));
-  const line = doc.text(content.line, { font: 'sans-500', size: 26, x: 136, y: 72, fill: C.text });
-  const sub = doc.text(content.sub, { font: 'sans-400', size: 15, x: 136, y: 102, fill: C.muted });
-  doc.add(`<g style="animation:rise 1s ${EASE} .1s both">${line.svg}</g>`);
-  doc.add(`<g style="animation:rise 1s ${EASE} .22s both">${sub.svg}</g>`);
+  doc.add(panel(doc, { rx: 14 }));
+  doc.add(`<circle cx="77" cy="59" r="39" fill="${C.rose}"/>`);
+  doc.add(`<g transform="translate(0 -7)">
+    <path d="M91 58h5a8 8 0 0 1 0 16h-6" fill="none" stroke="${C.accent}" stroke-width="3" stroke-linecap="round"/>
+    <path d="M54 54h39l-5 23-15 9-15-10z" fill="${C.accent}"/>
+    <path d="M54 54l19 12 20-12z" fill="#f2b7b6"/>
+    <path d="M73 66l15 11-15 9z" fill="#811825"/>
+    <path d="M54 54l19 12v20l-15-10z" fill="#d46870"/>
+    <path d="M53 90h43M67 47c-5-5 5-8 0-13M80 47c-5-5 5-8 0-13" fill="none" stroke="${C.accent}" stroke-width="1.6" stroke-linecap="round"/>
+  </g>`);
+  doc.add(doc.text(content.line, { font: 'display-600', size: 30, x: 132, y: 56, fill: C.text }).svg);
+  doc.add(doc.text(content.sub, { size: 15, x: 132, y: 82, fill: C.muted }).svg);
   return doc.toString();
 }
 
-export function linkButton({ label }) {
-  const opts = { font: 'mono-600', size: 11, tracking: 0.16 };
+export function linkButton({ label, id }) {
+  const opts = { font: 'sans-600', size: 15 };
   const tw = measure(label, opts);
-  const Wb = Math.ceil(tw + 20 + 14 + 22);
-  const H = 40;
+  const Wb = Math.ceil(tw + 44);
+  const H = 44;
   const doc = new Doc(Wb, H, { title: label, desc: `Open ${label.toLowerCase()}` });
-  doc.add(`<rect x=".5" y=".5" width="${Wb - 1}" height="${H - 1}" rx="8" fill="${C.bg}" stroke="${C.border}"/>`);
-  const t = doc.text(label, { ...opts, x: 20, y: 24, fill: C.text });
-  doc.add(t.svg, arrow(20 + tw + 12, 15, 8, C.g[3], 1.4));
+  const primary = id === 'devto';
+  doc.add(`<rect x=".5" y=".5" width="${Wb - 1}" height="${H - 1}" rx="8" fill="${primary ? C.accent : C.bg}" stroke="${primary ? C.accent : C.border}"/>`);
+  doc.add(doc.text(label, { ...opts, x: Wb / 2, y: 28, anchor: 'middle', fill: primary ? C.bg : C.text }).svg);
   return doc.toString();
 }
